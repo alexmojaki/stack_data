@@ -21,6 +21,36 @@ samples_dir = Path(__file__).parent / "samples"
 pygments_version = tuple(map(int, pygments.__version__.split(".")[:2]))
 
 
+@pytest.mark.parametrize("limit, context", [
+    (1, [LINE_GAP]),
+    (2, ["values = [", LINE_GAP]),
+    (3, ["values = [", LINE_GAP, "]"]),
+    (4, ["values = [", "    1,", LINE_GAP, "]"]),
+    (6, ["values = [", "    1,", "    2,", "    3,", "    4,", "]"]),
+])
+def test_small_context_piece_limit(limit, context):
+    options = Options(before=1, after=0, max_lines_per_piece=limit)
+
+    def gather_lines():
+        return FrameInfo(inspect.currentframe().f_back, options).lines
+
+    def target():
+        values = [
+            1,
+            2,
+            3,
+            4,
+        ]
+        return gather_lines()
+
+    lines = target()
+    rendered = [
+        line.text[8:] if isinstance(line, Line) else line
+        for line in lines
+    ]
+    assert rendered == context + ["return gather_lines()"]
+
+
 def test_lines_with_gaps():
     lines = []
     dedented = False

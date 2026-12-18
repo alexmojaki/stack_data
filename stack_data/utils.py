@@ -18,7 +18,7 @@ def truncate(seq, max_length: int, middle):
     if len(seq) > max_length:
         right = (max_length - len(middle)) // 2
         left = max_length - len(middle) - right
-        seq = seq[:left] + middle + seq[-right:]
+        seq = seq[:left] + middle + seq[len(seq) - right:]
     return seq
 
 
