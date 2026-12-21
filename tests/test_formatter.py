@@ -166,3 +166,23 @@ def test_invalid_single_option():
     with pytest.raises(ValueError):
         MyFormatter(show_linenos=False, options=Options(blank_lines=BlankLines.SINGLE))
 
+
+def test_html_escaping():
+    def frame_with_payload():
+        payload = "<i>&</i>"
+        raise ValueError(payload)
+
+    try:
+        frame_with_payload()
+    except ValueError:
+        escaped = "".join(Formatter(html=True, show_variables=True).format_exception())
+        plain = "".join(Formatter(show_variables=True).format_exception())
+
+    # the qualname of the inner function contains "<locals>"
+    assert "&lt;locals&gt;" in escaped
+    assert 'payload = &#x27;&lt;i&gt;&amp;&lt;/i&gt;&#x27;' in escaped
+    assert "ValueError: &lt;i&gt;&amp;&lt;/i&gt;" in escaped
+    assert "<i>&</i>" not in escaped
+
+    assert "<locals>" in plain
+    assert "<i>&</i>" in plain

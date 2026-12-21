@@ -92,8 +92,8 @@ class Serializer:
         return dict(
             frames=self.format_stack(e.__traceback__ or sys.exc_info()[2]),
             exception=dict(
-                type=type(e).__name__,
-                message=some_str(e),
+                type=self.escape(type(e).__name__),
+                message=self.escape(some_str(e)),
             ),
             tail="",
         )
@@ -131,7 +131,7 @@ class Serializer:
         return dict(
             frames=[
                 dict(
-                    name=code.co_name,
+                    name=self.escape(code.co_name),
                     lineno=lineno,
                     count=count,
                 )
@@ -144,12 +144,12 @@ class Serializer:
             frame = FrameInfo(frame, self.options)
 
         result = dict(
-            name=(
+            name=self.escape(
                 frame.executing.code_qualname()
                 if self.use_code_qualname
                 else frame.code.co_name
             ),
-            filename=frame.filename,
+            filename=self.escape(frame.filename),
             lineno=frame.lineno,
             lines=list(self.format_lines(frame.lines)),
         )
@@ -189,6 +189,9 @@ class Serializer:
         )
 
     def format_variable_part(self, text):
+        return self.escape(text)
+
+    def escape(self, text: str) -> str:
         if self.html:
             return escape_html(text)
         else:

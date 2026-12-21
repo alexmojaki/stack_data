@@ -1181,7 +1181,7 @@
             ],
             "exception": {
                 "type": "ValueError",
-                "message": "invalid literal for int() with base 10: '[1]'"
+                "message": "invalid literal for int() with base 10: &#x27;[1]&#x27;"
             },
             "tail": "During handling of the above exception, another exception occurred:"
         },
@@ -1307,8 +1307,8 @@
                 },
                 {
                     "type": "frame",
-                    "name": "<module>",
-                    "filename": "<string>",
+                    "name": "&lt;module&gt;",
+                    "filename": "&lt;string&gt;",
                     "lineno": 1,
                     "lines": [],
                     "variables": []
