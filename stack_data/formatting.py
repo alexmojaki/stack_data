@@ -1,6 +1,7 @@
 import inspect
 import sys
 import traceback
+from html import escape as escape_html
 from types import FrameType, TracebackType
 from typing import Union, Iterable
 
@@ -110,7 +111,8 @@ class Formatter:
 
         yield 'Traceback (most recent call last):\n'
         yield from self.format_stack(e.__traceback__)
-        yield from traceback.format_exception_only(type(e), e)
+        for line in traceback.format_exception_only(type(e), e):
+            yield self.escape(line)
 
     def format_stack(self, frame_or_tb=None) -> Iterable[str]:
         if frame_or_tb is None:
@@ -135,7 +137,7 @@ class Formatter:
 
     def format_repeated_frames(self, repeated_frames: RepeatedFrames) -> str:
         return '    [... skipping similar frames: {}]\n'.format(
-            repeated_frames.description
+            self.escape(repeated_frames.description)
         )
 
     def format_frame(self, frame: Union[FrameInfo, FrameType, TracebackType]) -> Iterable[str]:
@@ -160,9 +162,10 @@ class Formatter:
                 pass
 
     def format_frame_header(self, frame_info: FrameInfo) -> str:
-        return ' File "{frame_info.filename}", line {frame_info.lineno}, in {name}\n'.format(
+        return ' File "{filename}", line {frame_info.lineno}, in {name}\n'.format(
             frame_info=frame_info,
-            name=(
+            filename=self.escape(frame_info.filename),
+            name=self.escape(
                 frame_info.executing.code_qualname()
                 if self.use_code_qualname else
                 frame_info.code.co_name
@@ -226,9 +229,15 @@ class Formatter:
 
     def format_variable(self, var: Variable) -> str:
         return "{} = {}".format(
-            var.name,
-            self.format_variable_value(var.value),
+            self.escape(var.name),
+            self.escape(self.format_variable_value(var.value)),
         )
 
     def format_variable_value(self, value) -> str:
         return repr(value)
+
+    def escape(self, text: str) -> str:
+        if self.html:
+            return escape_html(text)
+        else:
+            return text
