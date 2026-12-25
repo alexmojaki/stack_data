@@ -42,8 +42,12 @@ class Formatter:
                 )
 
             if pygments_formatter_cls is None:
-                from pygments.formatters.terminal256 import Terminal256Formatter \
-                    as pygments_formatter_cls
+                if html:
+                    from pygments.formatters.html import HtmlFormatter \
+                        as pygments_formatter_cls
+                else:
+                    from pygments.formatters.terminal256 import Terminal256Formatter \
+                        as pygments_formatter_cls
 
             options.pygments_formatter = pygments_formatter_cls(
                 style=pygments_style,

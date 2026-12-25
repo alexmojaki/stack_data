@@ -166,3 +166,26 @@ def test_invalid_single_option():
     with pytest.raises(ValueError):
         MyFormatter(show_linenos=False, options=Options(blank_lines=BlankLines.SINGLE))
 
+
+@pytest.mark.parametrize("pygments_fails", [False, True])
+def test_pygmented_html_escapes_source(monkeypatch, pygments_fails):
+    if pygments_fails:
+        def fail(*args, **kwargs):
+            raise ValueError("pygments failed")
+
+        monkeypatch.setattr(pygments, "highlight", fail)
+
+    def target():
+        payload = "a < b and <img src=x>"  # noqa: F841
+        raise ValueError("boom")
+
+    try:
+        target()
+    except ValueError as e:
+        formatted = "".join(
+            Formatter(pygmented=True, html=True).format_frame(e.__traceback__.tb_next)
+        )
+
+    assert "&lt;img src=x&gt;" in formatted
+    assert "<img src=x>" not in formatted
+
