@@ -6,7 +6,7 @@ from typing import Union, Iterable
 
 from stack_data import (style_with_executing_node, Options, Line, FrameInfo, LINE_GAP,
                        Variable, RepeatedFrames, BlankLineRange, BlankLines)
-from stack_data.utils import assert_
+from stack_data.utils import assert_, exception_chain
 
 
 class Formatter:
@@ -99,18 +99,12 @@ class Formatter:
         if e is None:
             e = sys.exc_info()[1]
 
-        if self.chain:
-            if e.__cause__ is not None:
-                yield from self.format_exception(e.__cause__)
-                yield traceback._cause_message
-            elif (e.__context__ is not None
-                  and not e.__suppress_context__):
-                yield from self.format_exception(e.__context__)
-                yield traceback._context_message
-
-        yield 'Traceback (most recent call last):\n'
-        yield from self.format_stack(e.__traceback__)
-        yield from traceback.format_exception_only(type(e), e)
+        for error, tail in exception_chain(e, self.chain):
+            yield 'Traceback (most recent call last):\n'
+            yield from self.format_stack(error.__traceback__)
+            yield from traceback.format_exception_only(type(error), error)
+            if tail:
+                yield tail
 
     def format_stack(self, frame_or_tb=None) -> Iterable[str]:
         if frame_or_tb is None:

@@ -1,7 +1,6 @@
 import inspect
 import logging
 import sys
-import traceback
 from collections import Counter
 from html import escape as escape_html
 from types import FrameType, TracebackType
@@ -15,7 +14,7 @@ from stack_data import (
     Variable,
     RepeatedFrames,
 )
-from stack_data.utils import some_str
+from stack_data.utils import exception_chain, some_str
 
 log = logging.getLogger(__name__)
 
@@ -77,15 +76,11 @@ class Serializer:
 
         result = []
 
-        if self.chain:
-            if e.__cause__ is not None:
-                result = self.format_exception(e.__cause__)
-                result[-1]["tail"] = traceback._cause_message.strip()
-            elif e.__context__ is not None and not e.__suppress_context__:
-                result = self.format_exception(e.__context__)
-                result[-1]["tail"] = traceback._context_message.strip()
-
-        result.append(self.format_traceback_part(e))
+        for error, tail in exception_chain(e, self.chain):
+            part = self.format_traceback_part(error)
+            if tail:
+                part["tail"] = tail.strip()
+            result.append(part)
         return result
 
     def format_traceback_part(self, e: BaseException) -> dict:
