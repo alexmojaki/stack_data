@@ -108,8 +108,10 @@ class Formatter:
                 yield from self.format_exception(e.__context__)
                 yield traceback._context_message
 
-        yield 'Traceback (most recent call last):\n'
-        yield from self.format_stack(e.__traceback__)
+        tb = e.__traceback__
+        if tb is not None:
+            yield 'Traceback (most recent call last):\n'
+            yield from self.format_stack(tb)
         yield from traceback.format_exception_only(type(e), e)
 
     def format_stack(self, frame_or_tb=None) -> Iterable[str]:
