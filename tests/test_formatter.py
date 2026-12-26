@@ -1,6 +1,7 @@
 import os
 import re
 import sys
+import traceback
 from contextlib import contextmanager
 
 import pygments
@@ -28,6 +29,21 @@ class MyFormatter(BaseFormatter):
         if not frame.filename.endswith(("formatter_example.py", "<string>", "cython_example.pyx")):
             return
         yield from super().format_frame(frame)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [SyntaxError("invalid syntax", ("<stdin>", 1, 3, "1+\n")), KeyboardInterrupt()],
+)
+def test_excepthook_without_traceback(error, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "excepthook", sys.excepthook)
+    Formatter().set_hook()
+
+    sys.excepthook(type(error), error, None)
+
+    assert capsys.readouterr().err == "".join(
+        traceback.format_exception_only(type(error), error)
+    )
 
 
 def test_example(capsys):
