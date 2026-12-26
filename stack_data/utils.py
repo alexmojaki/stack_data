@@ -1,5 +1,6 @@
 import ast
 import itertools
+import traceback
 import types
 from collections import OrderedDict, Counter, defaultdict
 from types import FrameType, TracebackType
@@ -12,6 +13,25 @@ from asttokens import ASTText
 
 T = TypeVar('T')
 R = TypeVar('R')
+
+
+def exception_chain(error: BaseException, chain: bool) -> Iterator[Tuple[BaseException, str]]:
+    """Walk the chain once per exception, then yield in display order with separators."""
+    seen = set()
+    parts = []
+    tail = ""
+    while id(error) not in seen:
+        seen.add(id(error))
+        parts.append((error, tail))
+        if not chain:
+            break
+        if error.__cause__ is not None:
+            error, tail = error.__cause__, traceback._cause_message
+        elif error.__context__ is not None and not error.__suppress_context__:
+            error, tail = error.__context__, traceback._context_message
+        else:
+            break
+    return reversed(parts)
 
 
 def truncate(seq, max_length: int, middle):
