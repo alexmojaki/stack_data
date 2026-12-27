@@ -166,3 +166,24 @@ def test_invalid_single_option():
     with pytest.raises(ValueError):
         MyFormatter(show_linenos=False, options=Options(blank_lines=BlankLines.SINGLE))
 
+
+
+@pytest.mark.parametrize("strip_leading_indent", [True, False])
+def test_executing_node_underline_of_indented_line(strip_leading_indent):
+    class Parser:
+        def parse(self):
+            value = 1 + int("x")
+            return value
+
+    formatter = Formatter(show_executing_node=True,
+                          strip_leading_indent=strip_leading_indent)
+    try:
+        Parser().parse()
+    except ValueError as e:
+        lines = "".join(formatter.format_exception(e)).splitlines()
+
+    index, line = next(
+        (i, line) for i, line in enumerate(lines)
+        if line.endswith('value = 1 + int("x")'))
+    start = line.index('int("x")')
+    assert lines[index + 1] == " " * start + "^" * len('int("x")')

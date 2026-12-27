@@ -192,9 +192,10 @@ class Formatter:
         ) + "\n"
 
         if self.show_executing_node and not self.pygmented:
+            indent = line.leading_indent if self.strip_leading_indent else 0
             for line_range in line.executing_node_ranges:
-                start = line_range.start - line.leading_indent
-                end = line_range.end - line.leading_indent
+                start = line_range.start - indent
+                end = line_range.end - indent
                 # if end <= start, we have an empty line inside a highlighted
                 # block of code. In this case, we need to avoid inserting
                 # an extra blank line with no markers present.
