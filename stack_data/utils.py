@@ -26,6 +26,19 @@ def unique_in_order(it: Iterable[T]) -> List[T]:
     return list(OrderedDict.fromkeys(it))
 
 
+def split_lines(text: str) -> List[str]:
+    """
+    Like str.splitlines(), but only splits on newlines.
+    str.splitlines() also splits on characters such as form feed which Python
+    treats as ordinary whitespace within a line, so using it on source code
+    would make the result disagree with the line numbers of that source.
+    """
+    lines = text.split("\n")
+    if lines[-1] == "":
+        lines.pop()
+    return lines
+
+
 def line_range(atok: ASTText, node: ast.AST) -> Tuple[int, int]:
     """
     Returns a pair of numbers representing a half open range
@@ -167,7 +180,7 @@ def _pygmented_with_ranges(formatter, code, ranges):
     except Exception:
         # When pygments fails, prefer code without highlighting over crashing
         highlighted = code
-    return highlighted.splitlines()
+    return split_lines(highlighted)
 
 
 def assert_(condition, error=""):
