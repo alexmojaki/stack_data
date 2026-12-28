@@ -234,6 +234,41 @@ def test_invalid_converter():
         markers_from_ranges(ranges, converter)
 
 
+def test_empty_ranges():
+    def converter(_):
+        return '[[', ']]'
+
+    assert markers_from_ranges([RangeInLine(2, 5, None)], converter) == [
+        (2, True, '[['),
+        (5, False, ']]'),
+    ]
+    assert markers_from_ranges([RangeInLine(3, 3, None)], converter) == []
+    assert markers_from_ranges([RangeInLine(5, 2, None)], converter) == []
+
+    options = Options(before=0, after=0)
+    infos = []
+
+    def record():
+        infos.append(FrameInfo(inspect.currentframe().f_back.f_back, options))
+
+    def inner(*_args):
+        record()
+
+    def outer():
+        inner(
+            1,
+
+            2,
+        )
+
+    outer()
+    lines = [line for line in infos[0].lines if isinstance(line, Line)]
+    blank = only(line for line in lines if not line.text.strip())
+    assert blank.executing_node_ranges == []
+    markers = markers_from_ranges(blank.executing_node_ranges, converter)
+    assert blank.render(markers, escape_html=True) == ''
+
+
 def test_variables():
     options = Options(before=1, after=0)
     assert repr(options) == ('Options(after=0, before=1, ' +
