@@ -19,7 +19,7 @@ from pure_eval import Evaluator, is_expression_interesting
 from stack_data.utils import (
     truncate, unique_in_order, line_range,
     frame_and_lineno, iter_stack, collapse_repeated, group_by_key_func,
-    cached_property, is_frame, _pygmented_with_ranges, assert_)
+    cached_property, is_frame, _pygmented_with_ranges, assert_, split_lines)
 
 RangeInLine = NamedTuple('RangeInLine',
                          [('start', int),
@@ -773,7 +773,7 @@ class FrameInfo(object):
             line.text
             for line in real_lines
         )
-        dedented_lines = dedent(text).splitlines()
+        dedented_lines = split_lines(dedent(text))
         leading_indent = len(real_lines[0].text) - len(dedented_lines[0])
         for line in real_lines:
             line.leading_indent = leading_indent

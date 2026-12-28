@@ -16,6 +16,7 @@ from pygments.lexers import Python3Lexer
 from stack_data import Options, Line, LINE_GAP, markers_from_ranges, Variable, RangeInLine, style_with_executing_node
 from stack_data import Source, FrameInfo
 from stack_data.utils import line_range
+from tests.utils import normalize_pygmented_text
 
 samples_dir = Path(__file__).parent / "samples"
 pygments_version = tuple(map(int, pygments.__version__.split(".")[:2]))
@@ -575,6 +576,51 @@ def check_pygments_tokens(source):
     lexer = Python3Lexer(stripnl=False, ensurenl=False)
     pygments_tokens = [value for ttype, value in pygments.lex(source.text, lexer)]
     assert ''.join(pygments_tokens) == source.text
+
+
+def test_form_feed_in_source(tmp_path):
+    # A form feed is ordinary whitespace to Python, so it doesn't start a new
+    # line, but str.splitlines() splits on it.
+    filename = str(tmp_path / "form_feed_example.py")
+    source_text = (
+        'def gamma():\n'
+        '    x = ("a\x0cb" +\n'
+        '         "c")\n'
+        '    raise ValueError(x)\n'
+    )
+    with open(filename, "w") as f:
+        f.write(source_text)
+
+    names = {}
+    exec(compile(source_text, filename, "exec"), names)
+    try:
+        names["gamma"]()
+    except ValueError:
+        tb = sys.exc_info()[2]
+    while tb.tb_next:
+        tb = tb.tb_next
+
+    options = Options(before=1, after=0, pygments_formatter=HtmlFormatter())
+    lines = [
+        line
+        for line in FrameInfo(tb, options).lines
+        if isinstance(line, Line)
+    ]
+    assert [line.lineno for line in lines] == [2, 3, 4]
+
+    # The common indentation is four spaces, not the length of the first line
+    # up to the form feed.
+    assert [line.leading_indent for line in lines] == [4, 4, 4]
+    assert [line.render() for line in lines] == [
+        'x = ("a\x0cb" +',
+        '     "c")',
+        'raise ValueError(x)',
+    ]
+
+    # Each pygmented line is still the line with that line number.
+    for line in lines:
+        rendered = line.render(pygmented=True, strip_leading_indent=False)
+        assert normalize_pygmented_text(rendered) == line.text
 
 
 def test_invalid_source():
