@@ -364,10 +364,11 @@ class Line(object):
         if end != self.lineno:
             range_end = len(self.text)
 
-        if range_start == range_end == 0:
-            # This is an empty line. If it were included, it would result
-            # in a value of zero for the common indentation assigned to
-            # a block of code.
+        if range_start >= range_end:
+            # The node covers no characters of this line, e.g. an empty line
+            # in the middle of a multiline node. If such a line were included,
+            # it would result in a value of zero for the common indentation
+            # assigned to a block of code.
             return None
 
         return RangeInLine(range_start, range_end, data)
@@ -429,9 +430,16 @@ def markers_from_ranges(
     converter should be a function accepting a RangeInLine returning
     either None (which is ignored) or a pair of strings which
     are used to create two markers included in the returned list.
+    Ranges that cover no characters are skipped.
     """
     markers = []
     for rang in ranges:
+        if rang.start >= rang.end:
+            # A pair of markers around no characters would be inserted in the
+            # wrong order, since Line.render sorts end markers before start
+            # markers at the same position.
+            continue
+
         converted = converter(rang)
         if converted is None:
             continue
