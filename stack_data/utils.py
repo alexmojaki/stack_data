@@ -1,4 +1,5 @@
 import ast
+import html
 import itertools
 import types
 from collections import OrderedDict, Counter, defaultdict
@@ -150,6 +151,7 @@ class cached_property(object):
 
 def _pygmented_with_ranges(formatter, code, ranges):
     import pygments
+    from pygments.formatters import HtmlFormatter
     from pygments.lexers import get_lexer_by_name
 
     class MyLexer(type(get_lexer_by_name("python3"))):
@@ -165,7 +167,11 @@ def _pygmented_with_ranges(formatter, code, ranges):
     try:
         highlighted = pygments.highlight(code, lexer, formatter)
     except Exception:
-        # When pygments fails, prefer code without highlighting over crashing
+        # When pygments fails, prefer code without highlighting over crashing.
+        # An HtmlFormatter would have escaped the code, and callers rely on that
+        # instead of escaping it themselves, so the fallback has to do it here.
+        if isinstance(formatter, HtmlFormatter):
+            code = html.escape(code)
         highlighted = code
     return highlighted.splitlines()
 
