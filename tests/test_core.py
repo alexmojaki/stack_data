@@ -224,6 +224,34 @@ def test_markers():
            '  # &lt; &gt; &quot; &amp; done'
 
 
+def test_markers_for_multiline_token():
+    options = Options(before=0, after=0)
+
+    def gather_lines():
+        return FrameInfo(inspect.currentframe().f_back, options).lines
+
+    def target():
+        return ('''
+text
+''', gather_lines())
+
+    line = target()[1][0]
+    assert line.text == "        return ('''"
+
+    string_range = only(
+        rang for rang in line.token_ranges if rang.data.type == token.STRING
+    )
+    assert (string_range.start, string_range.end) == (16, len(line.text))
+
+    def convert_token_range(rang):
+        if rang.data.type == token.STRING:
+            return '[[', ']]'
+
+    markers = markers_from_ranges(line.token_ranges, convert_token_range)
+    assert line.render(markers, strip_leading_indent=False) == \
+           "        return ([[''']]"
+
+
 def test_invalid_converter():
     def converter(_):
         return 1, 2
