@@ -307,7 +307,10 @@ class Line(object):
         return [
             RangeInLine(
                 token.start[1],
-                token.end[1],
+                # Tokens are grouped by the line they start on, so a token that
+                # ends on a later line (e.g. a multiline string) has an end
+                # column that belongs to that other line.
+                token.end[1] if token.end[0] == self.lineno else len(self.text),
                 token,
             )
             for token in self.tokens
