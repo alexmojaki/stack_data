@@ -14,6 +14,8 @@ from stack_data import (
     FrameInfo,
     Variable,
     RepeatedFrames,
+    BlankLineRange,
+    LINE_GAP,
 )
 from stack_data.utils import some_str
 
@@ -161,7 +163,14 @@ class Serializer:
         for line in lines:
             if isinstance(line, Line):
                 yield dict(type="line", **self.format_line(line))
+            elif isinstance(line, BlankLineRange):
+                yield dict(
+                    type="blank_lines",
+                    begin_lineno=line.begin_lineno,
+                    end_lineno=line.end_lineno,
+                )
             else:
+                assert line is LINE_GAP
                 yield dict(type="line_gap")
 
     def format_line(self, line: Line) -> dict:
